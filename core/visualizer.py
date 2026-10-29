@@ -19,10 +19,8 @@ from core.decision_engine import NavigationCommand, NavAction
 COLOR_GREEN = (0, 255, 0)
 COLOR_RED = (0, 0, 255)
 COLOR_YELLOW = (0, 255, 255)
-COLOR_ORANGE = (0, 165, 255)
 COLOR_WHITE = (255, 255, 255)
 COLOR_BLACK = (0, 0, 0)
-COLOR_BLUE = (255, 150, 0)
 
 # Navigation action → display properties
 ACTION_DISPLAY = {
@@ -35,18 +33,7 @@ ACTION_DISPLAY = {
 
 
 class NavigationVisualizer:
-    """
-    Draws overlays on the camera frame for debugging and display.
-
-    Usage:
-        viz = NavigationVisualizer()
-        display_frame = viz.draw(
-            frame, detections, classified,
-            seg_result, depth_result, nav_command,
-            fps_text="FPS: 25.3 | yolo: 12ms | seg: 25ms"
-        )
-        cv2.imshow("VNAV", display_frame)
-    """
+    """Draws overlays on the camera frame for debugging and display."""
 
     def __init__(self,
                  show_seg_overlay: bool = True,
@@ -70,23 +57,7 @@ class NavigationVisualizer:
              left_bound: int = None,
              right_bound: int = None,
              fps_text: str = "") -> np.ndarray:
-        """
-        Draw all overlays on the frame.
-
-        Args:
-            frame: Original BGR frame (will be copied, not modified)
-            detections: All YOLO detections
-            classified: Output of YOLODetector.classify_detections()
-            seg_result: Segmentation output (can be None)
-            depth_result: Depth output (can be None)
-            nav_command: Decision engine output
-            left_bound: Left lane boundary x-coordinate
-            right_bound: Right lane boundary x-coordinate
-            fps_text: FPS summary string
-
-        Returns:
-            Annotated frame (BGR numpy array)
-        """
+        """Draw all overlays on the frame."""
         display = frame.copy()
         h, w = display.shape[:2]
 
@@ -95,32 +66,25 @@ class NavigationVisualizer:
         if right_bound is None:
             right_bound = int(w * 0.66)
 
-        # Layer 1: Segmentation overlay (green tint on walkable area)
         if self.show_seg_overlay and seg_result is not None:
             display = self._draw_seg_overlay(display, seg_result)
 
-        # Layer 2: YOLO bounding boxes
         display = self._draw_detections(display, detections, classified)
 
-        # Layer 3: Lane lines
         if self.show_lane_lines:
             display = self._draw_lane_lines(display, left_bound, right_bound, h)
 
-        # Layer 4: Lane walkability scores
         if seg_result is not None:
             display = self._draw_lane_scores(
                 display, seg_result.lane_walkability,
                 left_bound, right_bound, h
             )
 
-        # Layer 5: Depth minimap (bottom-right corner)
         if self.show_depth_minimap and depth_result is not None:
             display = self._draw_depth_minimap(display, depth_result)
 
-        # Layer 6: Navigation command banner (top)
         display = self._draw_nav_banner(display, nav_command, w)
 
-        # Layer 7: FPS counter (bottom-left)
         if self.show_fps and fps_text:
             display = self._draw_fps(display, fps_text, h)
 
@@ -133,7 +97,6 @@ class NavigationVisualizer:
         alpha = np.float32(self.seg_alpha)
         inv_alpha = np.float32(1.0 - self.seg_alpha)
 
-        # Green for walkable
         green_mask = seg_result.walkable_mask.astype(bool)
         if np.any(green_mask):
             overlay[green_mask] = (
@@ -141,7 +104,6 @@ class NavigationVisualizer:
                 np.array([0, 200, 0], dtype=np.float32) * alpha
             ).astype(np.uint8)
 
-        # Yellow for caution (stairs, terrain)
         caution_mask = seg_result.caution_mask.astype(bool)
         if np.any(caution_mask):
             overlay[caution_mask] = (
@@ -161,13 +123,11 @@ class NavigationVisualizer:
             x1, y1, x2, y2 = det.bbox
 
             if id(det) in blocking_set:
-                # Blocking object — red box with warning
                 cv2.rectangle(frame, (x1, y1), (x2, y2), COLOR_RED, 3)
                 label_text = f"BLOCKING: {det.label} ({det.confidence:.0%})"
                 cv2.putText(frame, label_text, (x1, y1 - 10),
                             cv2.FONT_HERSHEY_SIMPLEX, 0.5, COLOR_RED, 2)
             else:
-                # Normal detection — green box
                 cv2.rectangle(frame, (x1, y1), (x2, y2), COLOR_GREEN, 2)
                 label_text = f"{det.label} ({det.confidence:.0%})"
                 cv2.putText(frame, label_text, (x1, y1 - 10),
@@ -203,7 +163,6 @@ class NavigationVisualizer:
             text_size = cv2.getTextSize(text, font, 0.5, 2)[0]
             x = x_pos - text_size[0] // 2
 
-            # Background rectangle for readability
             cv2.rectangle(frame,
                           (x - 4, y_pos - text_size[1] - 4),
                           (x + text_size[0] + 4, y_pos + 4),
@@ -219,22 +178,18 @@ class NavigationVisualizer:
         minimap_w = int(w * 0.25)
         minimap_h = int(h * 0.25)
 
-        # Colorize depth map
         depth_normalized = (depth_result.depth_map * 255).astype(np.uint8)
         depth_color = cv2.applyColorMap(depth_normalized, cv2.COLORMAP_MAGMA)
         depth_small = cv2.resize(depth_color, (minimap_w, minimap_h))
 
-        # Add border
         cv2.rectangle(depth_small, (0, 0),
                       (minimap_w - 1, minimap_h - 1), COLOR_WHITE, 1)
 
-        # Place in bottom-right
         x_offset = w - minimap_w - 10
-        y_offset = h - minimap_h - 40  # above the lane scores
+        y_offset = h - minimap_h - 40
         frame[y_offset:y_offset + minimap_h,
               x_offset:x_offset + minimap_w] = depth_small
 
-        # Label
         cv2.putText(frame, "DEPTH", (x_offset, y_offset - 5),
                     cv2.FONT_HERSHEY_SIMPLEX, 0.4, COLOR_WHITE, 1)
 
@@ -249,20 +204,16 @@ class NavigationVisualizer:
         )
         font = cv2.FONT_HERSHEY_SIMPLEX
 
-        # Banner background
         banner_h = 50
         overlay = frame.copy()
         cv2.rectangle(overlay, (0, 0), (width, banner_h), COLOR_BLACK, -1)
         cv2.addWeighted(overlay, 0.7, frame, 0.3, 0, frame)
 
-        # Main action text
         cv2.putText(frame, text, (15, 35), font, 0.9, color, 2)
 
-        # Confidence badge
         conf_text = f"{nav_command.confidence:.0%}"
         cv2.putText(frame, conf_text, (width - 60, 35), font, 0.6, COLOR_WHITE, 1)
 
-        # Reason text (smaller, below banner)
         if nav_command.reason:
             cv2.putText(frame, nav_command.reason, (15, banner_h + 18),
                         font, 0.4, COLOR_WHITE, 1)

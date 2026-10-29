@@ -1,29 +1,20 @@
 # =============================================================================
 # VNAV C1 Pipeline — Visual Navigation System
 # =============================================================================
-# Full pipeline: YOLO11n + SegFormer/FastSCNN + Lite-Mono/MiDaS
+# Full pipeline: YOLO11n + SegFormer/FastSeg + MiDaS/Depth Anything V2
 #
 # Usage:
 #   python navigation.py                  # indoor mode (default)
 #   python navigation.py --mode outdoor   # outdoor mode
 #   python navigation.py --no-depth       # skip depth model
 #   python navigation.py --no-seg         # skip segmentation model
+#   python navigation.py --yolo-only      # run YOLO only
 #   python navigation.py --device cpu     # force CPU
-#
-# Models run at different frequencies to maintain real-time performance:
-#   - YOLO:          every frame   (fast, ~5-25ms)
-#   - Segmentation:  every 3rd     (medium, ~20-50ms)
-#   - Depth:         every 5th     (heavy, ~30-80ms)
 # =============================================================================
 
-import sys
-import os
 import argparse
-
-# Add project root to path so imports work
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-
 import cv2
+
 from utils.config import CFG, SEG_PROFILES, DEPTH_PROFILES
 from utils.fps_counter import FPSCounter
 from models.yolo_detector import YOLODetector
@@ -36,7 +27,7 @@ from core.visualizer import NavigationVisualizer
 def parse_args():
     parser = argparse.ArgumentParser(description="VNAV C1 Visual Navigation Pipeline")
     parser.add_argument("--mode", choices=["indoor", "outdoor"], default="indoor",
-                        help="Environment mode: indoor (SegFormer/ADE20K) or outdoor (FastSCNN/Cityscapes)")
+                        help="Environment mode: indoor (SegFormer/ADE20K) or outdoor (FastSeg/Cityscapes)")
     parser.add_argument("--device", choices=["auto", "cuda", "cpu"], default="auto",
                         help="Compute device")
     parser.add_argument("--camera", type=int, default=0,
@@ -50,7 +41,7 @@ def parse_args():
     parser.add_argument("--no-depth", action="store_true",
                         help="Disable depth model (YOLO + Segmentation only)")
     parser.add_argument("--yolo-only", action="store_true",
-                        help="Run YOLO only (same behavior as original obj_det.py)")
+                        help="Run YOLO object detection only")
     parser.add_argument("--seg-every", type=int, default=3,
                         help="Run segmentation every N frames (default: 3)")
     parser.add_argument("--depth-every", type=int, default=5,
@@ -107,10 +98,9 @@ def main():
                 profile=CFG.seg_profile,
                 device=CFG.DEVICE,
             )
-        except (NotImplementedError, ImportError) as e:
+        except ImportError as e:
             print(f"[WARNING] Segmentation not available: {e}")
             print("[WARNING] Continuing with YOLO only for path detection.")
-            segmentor = None
 
     depth_estimator = None
     if use_depth:
@@ -120,17 +110,15 @@ def main():
                 profile=CFG.depth_profile,
                 device=CFG.DEVICE,
             )
-        except (NotImplementedError, ImportError) as e:
+        except ImportError as e:
             print(f"[WARNING] Depth estimation not available: {e}")
             print("[WARNING] Continuing without depth.")
-            depth_estimator = None
 
     print("\n[4/4] Initializing decision engine and visualizer...")
     engine = NavigationDecisionEngine(
         walkable_clear_threshold=CFG.WALKABLE_CLEAR_THRESHOLD,
         walkable_blocked_threshold=CFG.WALKABLE_BLOCKED_THRESHOLD,
         depth_danger_threshold=CFG.DEPTH_DANGER_THRESHOLD,
-        block_height_ratio=CFG.BLOCK_HEIGHT_RATIO,
     )
 
     visualizer = NavigationVisualizer(
@@ -207,11 +195,9 @@ def main():
 
         # ---- Decision Engine ----
         nav_command = engine.decide(
-            detections=detections,
             classified=classified,
             seg_result=cached_seg_result,
             depth_result=cached_depth_result,
-            frame_width=width,
             frame_height=height,
         )
 
@@ -239,7 +225,6 @@ def main():
         if not args.headless:
             cv2.imshow(CFG.WINDOW_NAME, display)
 
-            # ---- Exit conditions ----
             if should_exit or (cv2.waitKey(1) & 0xFF == ord('q')):
                 break
             if cv2.getWindowProperty(CFG.WINDOW_NAME, cv2.WND_PROP_VISIBLE) < 1:

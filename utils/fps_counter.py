@@ -6,27 +6,9 @@ class FPSCounter:
     """
     Tracks frames-per-second using a sliding window of frame timestamps.
     Also tracks per-model inference times for profiling.
-
-    Usage:
-        fps = FPSCounter()
-        while True:
-            fps.frame_start()
-
-            fps.model_start("yolo")
-            # ... run yolo ...
-            fps.model_end("yolo")
-
-            fps.frame_end()
-            print(fps.get_fps())
-            print(fps.get_model_times())  # {"yolo": 12.3, "seg": 25.1} in ms
     """
 
     def __init__(self, window_size: int = 30):
-        """
-        Args:
-            window_size: Number of frames to average FPS over.
-                         Larger = smoother, smaller = more responsive.
-        """
         self.window_size = window_size
         self._frame_times = deque(maxlen=window_size)
         self._frame_start_time = None
@@ -66,17 +48,8 @@ class FPSCounter:
             return 0.0
         return 1.0 / avg_time
 
-    def get_frame_time_ms(self) -> float:
-        """Get average frame time in milliseconds."""
-        if not self._frame_times:
-            return 0.0
-        return (sum(self._frame_times) / len(self._frame_times)) * 1000
-
     def get_model_times(self) -> dict[str, float]:
-        """
-        Get average inference time per model in milliseconds.
-        Returns: {"yolo": 12.3, "seg": 25.1, "depth": 45.2}
-        """
+        """Get average inference time per model in milliseconds."""
         result = {}
         for name, times in self._model_durations.items():
             if times:

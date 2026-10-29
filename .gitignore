@@ -1,1 +1,6 @@
 PROJECT_STATUS.md
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.env
