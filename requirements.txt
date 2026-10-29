@@ -1,0 +1,20 @@
+# VNAV C1 Pipeline — Dependencies
+# ================================
+# Core (required)
+ultralytics>=8.0.0        # YOLO11n object detection
+opencv-python>=4.8.0      # Camera + visualization
+torch>=2.0.0              # PyTorch (all models)
+torchvision>=0.15.0       # Image transforms
+numpy>=1.24.0             # Array operations
+
+# Segmentation — Indoor mode (SegFormer)
+# Uncomment if using indoor mode:
+transformers>=4.30.0      # HuggingFace SegFormer + Depth Anything
+
+# Depth — MiDaS (loads via torch.hub, requires timm)
+timm>=0.9.0               # Required by MiDaS backbone
+# Depth — Depth Anything V2 (needs transformers, already listed above)
+# Depth — Lite-Mono (clone repo manually, no pip package)
+
+# Optional
+# fastseg                 # FastSCNN (outdoor mode) — pip install fastseg
