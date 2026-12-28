@@ -4,3 +4,9 @@ __pycache__/
 .venv/
 venv/
 .env
+output/
+*.db
+*.log
+*.mp4
+*.pt
+!prototype/yolo11n.pt
