@@ -10,3 +10,5 @@ output/
 *.mp4
 *.pt
 !prototype/yolo11n.pt
+!results/**/*.mp4
+!results/**/*.db

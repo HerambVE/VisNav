@@ -30,13 +30,17 @@ An internship project on navigating with cameras instead of LiDAR or GPS. The ma
 | `carla/perception_dino.py` | Detection, tracking, image embeddings |
 | `carla/dsptm_memory.py` | Persistent map, exploration, A* |
 
-## Recorded demo
+## Recorded results
 
-One 150-second (simulated time) run in CARLA, with distance taken from the car's own odometry:
+Distances come from the car's own odometry, and times are simulated.
 
-| Distance | Waypoints saved | Mapped objects |
-| ---: | ---: | ---: |
-| 497 m | 137 | 318 |
+| Run | Time | Distance | Result |
+| --- | ---: | ---: | --- |
+| Longest drive | 150 s | 497 m | 137 waypoints and 318 objects saved |
+| Short drive | 60 s | 215 m | 59 waypoints and 106 objects saved |
+| Drive with a saved map | 80 s | 225 m | 32 loop closures on a route it had driven before |
+
+Videos, map databases and known issues are in [`results/`](results).
 
 ## Run it
 
