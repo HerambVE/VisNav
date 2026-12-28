@@ -1,0 +1,13 @@
+# Generated outputs
+output/
+
+# Python cache
+__pycache__/
+*.pyc
+
+# YOLO model weights
+*.pt
+
+# Virtual environments
+venv/
+.env
